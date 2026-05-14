@@ -1,0 +1,1110 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Carousel Forge Pro · Агент карусельного контента</title>
+
+<!-- Шрифты под русский -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Montserrat:wght@500;700;900&family=Russo+One&family=Bebas+Neue&family=Playfair+Display:ital,wght@0,500;0,700;0,900;1,500&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Caveat:wght@500;700&family=Bad+Script&family=Marck+Script&family=Roboto+Condensed:wght@700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
+
+<!-- Библиотеки рендера и упаковки -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+
+<style>
+:root{
+  --bg:#0b0d12;
+  --panel:#12151c;
+  --panel-2:#181c25;
+  --line:#222936;
+  --text:#e7ecf3;
+  --muted:#8b94a7;
+  --accent:#7c5cff;
+  --accent-2:#22d3ee;
+  --good:#34d399;
+  --warn:#f59e0b;
+  --danger:#ef4444;
+  --radius:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:'Manrope',system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+.app{display:grid;grid-template-columns:380px 1fr 360px;min-height:100vh}
+.col{padding:18px;overflow:auto;height:100vh}
+.col.left{background:var(--panel);border-right:1px solid var(--line)}
+.col.right{background:var(--panel);border-left:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.brand .logo{width:36px;height:36px;border-radius:10px;background:conic-gradient(from 200deg,#7c5cff,#22d3ee,#f472b6,#7c5cff);box-shadow:0 0 30px rgba(124,92,255,.45)}
+.brand h1{font-family:'Russo One';font-size:18px;letter-spacing:.5px;margin:0}
+.brand small{display:block;color:var(--muted);font-size:11px;margin-top:2px;letter-spacing:.2em;text-transform:uppercase}
+.section{margin-bottom:18px}
+.section h3{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.field label{font-size:12px;color:var(--muted)}
+.field input,.field textarea,.field select{width:100%;padding:10px 12px;background:var(--panel-2);border:1px solid var(--line);color:var(--text);border-radius:10px;font-family:inherit;font-size:14px;outline:none;transition:.15s border-color}
+.field textarea{min-height:88px;resize:vertical;line-height:1.45}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--accent)}
+.row{display:flex;gap:8px}
+.row > *{flex:1}
+button{cursor:pointer;font-family:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel-2);color:var(--text);font-weight:600;font-size:13px;transition:.15s transform,.15s background}
+.btn:hover{background:#1f2533;transform:translateY(-1px)}
+.btn.primary{background:linear-gradient(135deg,#7c5cff,#22d3ee);border-color:transparent;color:#0b0d12}
+.btn.primary:hover{filter:brightness(1.05)}
+.btn.ghost{background:transparent}
+.btn.danger{background:#2a1a22;border-color:#5a2030;color:#ff8b8b}
+.btn.full{width:100%}
+.styles{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.style-card{position:relative;border:2px solid transparent;border-radius:12px;overflow:hidden;cursor:pointer;height:84px;background:#222}
+.style-card.selected{border-color:var(--accent);box-shadow:0 0 0 3px rgba(124,92,255,.25)}
+.style-card .name{position:absolute;left:8px;bottom:6px;font-size:11px;font-weight:700;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.style-card .swatch{position:absolute;inset:0}
+.formats{display:flex;gap:6px}
+.format-btn{flex:1;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--panel-2);color:var(--muted);font-size:12px;cursor:pointer}
+.format-btn.active{background:var(--accent);color:#0b0d12;border-color:transparent}
+.slide-list{display:flex;flex-direction:column;gap:8px}
+.slide-item{display:flex;gap:8px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel-2)}
+.slide-item .num{width:28px;height:28px;border-radius:8px;background:var(--accent);color:#0b0d12;display:flex;align-items:center;justify-content:center;font-weight:800;flex-shrink:0;font-size:12px}
+.slide-item .body{flex:1;display:flex;flex-direction:column;gap:6px}
+.slide-item input,.slide-item textarea{padding:6px 8px;background:#0e1118;border:1px solid #1d2330;color:var(--text);border-radius:8px;font-family:inherit;font-size:12px;outline:none;width:100%}
+.slide-item textarea{min-height:48px;resize:vertical;line-height:1.4}
+.slide-item .actions{display:flex;flex-direction:column;gap:4px}
+.slide-item .icon-btn{width:24px;height:24px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--muted);display:flex;align-items:center;justify-content:center;font-size:12px}
+.preview-wrap{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;height:100%;padding:24px 12px}
+.preview-meta{display:flex;align-items:center;gap:10px;margin-bottom:12px;color:var(--muted);font-size:12px}
+.preview-stage{flex:1;display:flex;align-items:center;justify-content:center;width:100%;position:relative;min-height:0}
+.preview-card{transform-origin:center;transform:translateZ(0)}
+.preview-nav{display:flex;align-items:center;gap:14px;margin-top:14px}
+.preview-nav button{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--panel-2);color:var(--text);font-size:16px;display:flex;align-items:center;justify-content:center}
+.preview-dots{display:flex;gap:6px}
+.preview-dots .dot{width:8px;height:8px;border-radius:50%;background:#2a3142;cursor:pointer}
+.preview-dots .dot.active{background:var(--accent);transform:scale(1.3)}
+.toolbar{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:10px}
+.tag{padding:4px 10px;border-radius:20px;background:var(--panel-2);border:1px solid var(--line);color:var(--muted);font-size:11px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#171c27;color:var(--text);padding:12px 18px;border-radius:12px;border:1px solid var(--line);font-size:13px;box-shadow:0 12px 30px rgba(0,0,0,.4);z-index:9999;opacity:0;pointer-events:none;transition:.25s}
+.toast.show{opacity:1;transform:translate(-50%,-6px)}
+.spinner{width:14px;height:14px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite;display:inline-block;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+.progress{position:fixed;left:0;top:0;width:100%;height:3px;background:#1d2330;z-index:9998;display:none}
+.progress .bar{height:100%;width:0;background:linear-gradient(90deg,#7c5cff,#22d3ee);transition:.2s width}
+.help{font-size:11px;color:var(--muted);line-height:1.5;margin-top:6px}
+hr.sep{border:none;border-top:1px solid var(--line);margin:14px 0}
+.footer{font-size:11px;color:var(--muted);text-align:center;margin-top:14px}
+@media (max-width:1100px){
+  .app{grid-template-columns:1fr}
+  .col{height:auto;overflow:visible}
+}
+
+/* ==================== ФОНОВЫЕ ИЗОБРАЖЕНИЯ ==================== */
+.slide.has-bg{background:transparent!important}
+.slide.has-bg::before,.slide.has-bg::after{opacity:0!important}
+.bg-img-layer{position:absolute;inset:0;background-size:cover;background-position:center;background-repeat:no-repeat;z-index:0}
+.bg-overlay-layer{position:absolute;inset:0;z-index:1}
+.slide.has-bg .ghost-text,.slide.has-bg .ghost-word,.slide.has-bg .ghost{opacity:.12!important;z-index:2}
+/* Поверх оверлея — всё содержимое со z-index:2+ */
+.slide.has-bg .card,.slide.has-bg .s-pad,.slide.has-bg .content,
+.slide.has-bg .frame,.slide.has-bg .badge{position:relative;z-index:3!important}
+.slide.has-bg .footer-bar,.slide.has-bg .signature,.slide.has-bg .ornaments,
+.slide.has-bg .channel,.slide.has-bg .num-badge,.slide.has-bg .num,
+.slide.has-bg .stamp,.slide.has-bg .ribbon{position:absolute;z-index:4!important}
+/* Текст поверх фото — усиленный */
+.slide.has-bg h2,.slide.has-bg .s-title{text-shadow:0 2px 16px rgba(0,0,0,.5)!important}
+.slide.has-bg p,.slide.has-bg .body{text-shadow:0 1px 8px rgba(0,0,0,.4)!important}
+/* Полупрозрачный box для текста поверх фото */
+.slide.has-bg .card{background:rgba(0,0,0,.35)!important;backdrop-filter:blur(4px)!important;border:1px solid rgba(255,255,255,.1)!important}
+.slide.has-bg .frame{background:rgba(255,255,255,.12)!important;backdrop-filter:blur(8px)!important;border-color:rgba(255,255,255,.25)!important}
+.slide.has-bg .panel{background:rgba(0,0,0,.4)!important;backdrop-filter:blur(4px)!important}
+.slide.has-bg .footer-bar{background:rgba(0,0,0,.5)!important;backdrop-filter:blur(6px)!important;color:#fff!important}
+.slide.has-bg .footer-bar *{color:#fff!important}
+/* Треугольники и декор — убираем */
+.slide.has-bg .triangle,.slide.has-bg .crack,.slide.has-bg .tape,
+.slide.has-bg .corner,.slide.has-bg .check,.slide.has-bg .wifi{opacity:0!important}
+
+/* UI загрузки фона в редакторе */
+.img-ctrl{display:flex;gap:4px;align-items:center;margin-top:6px;flex-wrap:wrap}
+.img-lbl{
+  flex:1;text-align:center;padding:6px 8px;min-width:80px;
+  background:#0e1118;border:1.5px dashed #2a3552;border-radius:8px;
+  font-size:11px;color:var(--muted);cursor:pointer;white-space:nowrap;
+  transition:.15s all;user-select:none;
+}
+.img-lbl:hover{border-color:var(--accent);color:var(--text)}
+.img-lbl.has{border-style:solid;border-color:var(--accent);color:var(--accent)}
+.bg-thumb{width:46px;height:46px;object-fit:cover;border-radius:6px;border:2px solid var(--accent);flex-shrink:0;cursor:pointer}
+input[type=range].ov-sl{flex:1;accent-color:var(--accent);min-width:48px;cursor:pointer;height:4px}
+.ov-toggle{font-size:14px;background:none;border:1px solid var(--line);border-radius:6px;width:28px;height:28px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+
+/* =============== СЦЕНА ДЛЯ РЕНДЕРА (вне экрана для html2canvas) =============== */
+#renderStage{position:fixed;left:-99999px;top:0;pointer-events:none}
+.slide{
+  width:1080px;
+  height:1350px; /* перезапишется JS под формат */
+  position:relative;
+  overflow:hidden;
+  font-family:'Manrope',sans-serif;
+  color:#fff;
+  isolation:isolate;
+}
+.slide *{box-sizing:border-box}
+
+/* ---------- ОБЩИЕ КЛАССЫ ДЛЯ КОНТЕНТА СЛАЙДА ---------- */
+.s-pad{padding:90px 80px}
+.s-page-num{position:absolute;right:60px;top:60px;font-size:28px;opacity:.85;font-weight:700;letter-spacing:.05em}
+.s-brand{position:absolute;left:60px;top:60px;font-size:24px;letter-spacing:.18em;text-transform:uppercase;font-weight:700;opacity:.9}
+.s-cta{display:inline-flex;align-items:center;gap:14px;padding:22px 38px;border-radius:60px;font-weight:800;font-size:34px;letter-spacing:.02em}
+.s-eyebrow{font-size:28px;letter-spacing:.2em;text-transform:uppercase;opacity:.75;font-weight:700;margin-bottom:18px}
+.s-title{font-weight:900;line-height:1;margin:0}
+.s-body{font-size:36px;line-height:1.4;margin-top:30px;font-weight:500}
+.s-foot{position:absolute;left:60px;right:60px;bottom:50px;display:flex;justify-content:space-between;align-items:center;font-size:22px;opacity:.8}
+
+/* ===================== СТИЛЬ 1: AUTOTECH TEAL ===================== */
+.style-autoteal{background:radial-gradient(120% 80% at 30% 0%,#1a2a2c 0%,#0a1112 60%,#070b0c 100%)}
+.style-autoteal::before{content:"";position:absolute;inset:0;background:
+  repeating-linear-gradient(45deg,rgba(45,212,191,.04) 0 2px,transparent 2px 60px),
+  radial-gradient(60% 60% at 100% 100%,rgba(45,212,191,.18),transparent 60%);
+  z-index:0}
+.style-autoteal .ghost-text{position:absolute;font-family:'Russo One';font-size:520px;color:rgba(45,212,191,.06);right:-40px;top:-80px;line-height:.85;letter-spacing:-.03em;z-index:0}
+.style-autoteal .card{position:relative;z-index:2;background:linear-gradient(160deg,#2dd4bf,#22b8a8);color:#06181a;border-radius:36px;padding:60px;box-shadow:0 30px 70px rgba(45,212,191,.25),inset 0 0 0 1px rgba(255,255,255,.4)}
+.style-autoteal .card h2{font-family:'Russo One';font-size:96px;line-height:1.05;margin:0;text-shadow:0 4px 0 rgba(255,255,255,.18)}
+.style-autoteal .card p{font-size:34px;margin-top:18px;line-height:1.35;font-weight:600}
+.style-autoteal .pill{display:inline-block;margin-top:36px;background:#06181a;color:#2dd4bf;padding:18px 36px;border-radius:50px;font-weight:800;font-size:30px;letter-spacing:.04em}
+.style-autoteal .badge{position:absolute;top:60px;left:60px;background:#2dd4bf;color:#06181a;padding:14px 26px;border-radius:14px;font-weight:800;letter-spacing:.05em;z-index:3;display:flex;align-items:center;gap:10px;font-size:22px}
+.style-autoteal .badge .dot{width:14px;height:14px;border-radius:50%;background:#06181a;box-shadow:0 0 0 4px rgba(6,24,26,.2)}
+.style-autoteal .footer-bar{position:absolute;left:60px;right:60px;bottom:50px;background:rgba(255,255,255,.92);color:#06181a;border-radius:50px;padding:16px 28px;display:flex;justify-content:space-between;align-items:center;font-size:20px;font-weight:700;z-index:3}
+.style-autoteal .triangle{position:absolute;width:170px;height:150px;background:#2dd4bf;clip-path:polygon(50% 0,100% 100%,0 100%);box-shadow:0 0 60px rgba(45,212,191,.5);z-index:1}
+.style-autoteal .triangle.tl{top:280px;left:-40px;transform:rotate(-15deg)}
+.style-autoteal .triangle.br{bottom:200px;right:-30px;transform:rotate(20deg)}
+
+/* ===================== СТИЛЬ 2: AUTOTECH BLUE ===================== */
+.style-autoblue{background:linear-gradient(160deg,#0a1730 0%,#050b18 100%)}
+.style-autoblue::before{content:"";position:absolute;inset:0;background:
+  radial-gradient(70% 50% at 100% 0%,rgba(56,144,255,.25),transparent 60%),
+  radial-gradient(50% 50% at 0% 100%,rgba(56,144,255,.2),transparent 60%);
+  z-index:0}
+.style-autoblue .ghost-word{position:absolute;font-family:'Bebas Neue';font-size:430px;color:rgba(56,144,255,.07);left:-30px;top:-30px;line-height:.85;z-index:0;letter-spacing:.05em}
+.style-autoblue .card{position:relative;z-index:2;background:linear-gradient(160deg,#3890ff,#1c64f0);color:#fff;border-radius:32px;padding:60px;box-shadow:0 30px 70px rgba(56,144,255,.35)}
+.style-autoblue .card h2{font-family:'Russo One';font-size:104px;line-height:1;margin:0}
+.style-autoblue .card p{font-size:32px;margin-top:18px;line-height:1.4;font-weight:500;opacity:.95}
+.style-autoblue .check{position:absolute;width:140px;height:140px;background:#3890ff;border-radius:24px;display:flex;align-items:center;justify-content:center;font-size:80px;color:#fff;font-weight:900;box-shadow:0 0 60px rgba(56,144,255,.6);z-index:3}
+.style-autoblue .check.tl{top:80px;left:80px;transform:rotate(-12deg)}
+.style-autoblue .check.br{bottom:200px;right:60px;transform:rotate(15deg)}
+.style-autoblue .pill{display:inline-block;margin-top:30px;background:#fff;color:#1c64f0;padding:18px 38px;border-radius:50px;font-weight:800;font-size:28px}
+.style-autoblue .footer-bar{position:absolute;left:60px;right:60px;bottom:50px;background:rgba(255,255,255,.95);color:#0a1730;border-radius:50px;padding:14px 28px;display:flex;justify-content:space-between;align-items:center;font-size:18px;font-weight:700;z-index:3}
+
+/* ===================== СТИЛЬ 3: NEON PURPLE ===================== */
+.style-neonpurple{background:linear-gradient(180deg,#f3eafc 0%,#e3d4f7 60%,#d6c2f0 100%)}
+.style-neonpurple::before{content:"";position:absolute;inset:0;background:
+  radial-gradient(40% 40% at 80% 20%,rgba(139,92,246,.35),transparent 70%),
+  radial-gradient(40% 40% at 20% 80%,rgba(180,120,255,.35),transparent 70%);
+  z-index:0}
+.style-neonpurple .ghost{position:absolute;font-family:'Russo One';font-size:380px;color:rgba(139,92,246,.12);right:-40px;bottom:-100px;line-height:.85;z-index:0;letter-spacing:-.04em}
+.style-neonpurple .card{position:relative;z-index:2;color:#3a1d6e;padding:80px 60px}
+.style-neonpurple h2{font-family:'Russo One';font-size:140px;line-height:.95;margin:0;color:#5b21b6;text-shadow:6px 6px 0 #c4a8ff}
+.style-neonpurple .badge{display:inline-block;background:#5b21b6;color:#fff;padding:10px 22px;border-radius:30px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;font-size:20px;margin-bottom:30px}
+.style-neonpurple .body{font-size:38px;line-height:1.45;margin-top:40px;color:#3b1e6f;font-weight:600;max-width:900px}
+.style-neonpurple .wifi{position:absolute;width:170px;height:170px;border:14px solid #8b5cf6;border-radius:50%;border-color:#8b5cf6 transparent transparent transparent;transform:rotate(-45deg);box-shadow:0 0 60px rgba(139,92,246,.5)}
+.style-neonpurple .wifi.one{top:120px;left:60px}
+.style-neonpurple .wifi.two{bottom:200px;right:80px;transform:rotate(135deg) scale(.7)}
+.style-neonpurple .footer-bar{position:absolute;left:60px;right:60px;bottom:50px;background:#5b21b6;color:#fff;border-radius:50px;padding:16px 28px;display:flex;justify-content:space-between;align-items:center;font-size:20px;font-weight:700;z-index:3}
+
+/* ===================== СТИЛЬ 4: COSMIC ===================== */
+.style-cosmic{background:radial-gradient(70% 60% at 50% 30%,#3b1d6f 0%,#0d0930 60%,#04031a 100%)}
+.style-cosmic::after{content:"";position:absolute;inset:0;background-image:
+  radial-gradient(2px 2px at 20% 30%,#fff,transparent 50%),
+  radial-gradient(1px 1px at 70% 60%,#fff,transparent 50%),
+  radial-gradient(2px 2px at 40% 80%,#fff,transparent 50%),
+  radial-gradient(1px 1px at 85% 25%,#fff,transparent 50%),
+  radial-gradient(2px 2px at 10% 70%,#a78bfa,transparent 50%),
+  radial-gradient(1px 1px at 60% 15%,#22d3ee,transparent 50%),
+  radial-gradient(2px 2px at 55% 50%,#fff,transparent 50%);
+  background-size:1080px 1350px;z-index:0;opacity:.85}
+.style-cosmic .glow{position:absolute;width:560px;height:560px;border-radius:50%;background:radial-gradient(circle,rgba(168,85,247,.45),transparent 70%);filter:blur(40px);z-index:0}
+.style-cosmic .glow.tl{top:-120px;left:-120px}
+.style-cosmic .glow.br{bottom:-120px;right:-120px;background:radial-gradient(circle,rgba(34,211,238,.4),transparent 70%)}
+.style-cosmic .content{position:relative;z-index:2;padding:120px 80px;text-align:center;height:100%;display:flex;flex-direction:column;justify-content:space-between}
+.style-cosmic .eyebrow{font-family:'Bebas Neue';font-size:32px;letter-spacing:.4em;color:#f0abfc}
+.style-cosmic h2{font-family:'Russo One';font-size:200px;line-height:.9;margin:30px 0;color:#fff;text-shadow:0 0 40px rgba(167,139,250,.6),0 0 80px rgba(34,211,238,.3);letter-spacing:-.02em}
+.style-cosmic .body{font-size:34px;line-height:1.5;color:#e9d8fd;font-weight:500;margin:30px auto 0;max-width:800px}
+.style-cosmic .pill{display:inline-flex;align-items:center;gap:14px;padding:18px 38px;background:linear-gradient(90deg,#a855f7,#ec4899);border-radius:50px;color:#fff;font-weight:800;font-size:26px;letter-spacing:.05em;box-shadow:0 0 30px rgba(168,85,247,.5)}
+.style-cosmic .num-badge{position:absolute;top:60px;right:80px;font-family:'Bebas Neue';font-size:60px;color:#a78bfa;letter-spacing:.1em;z-index:3}
+
+/* ===================== СТИЛЬ 5: MYSTICAL GOLD ===================== */
+.style-mystgold{background:radial-gradient(80% 60% at 50% 30%,#3b2a14 0%,#1a1106 60%,#0a0703 100%)}
+.style-mystgold::after{content:"";position:absolute;inset:0;background-image:
+  radial-gradient(2px 2px at 18% 22%,#fde68a,transparent 50%),
+  radial-gradient(1px 1px at 72% 18%,#fcd34d,transparent 50%),
+  radial-gradient(2px 2px at 32% 78%,#fef3c7,transparent 50%),
+  radial-gradient(1px 1px at 88% 65%,#fcd34d,transparent 50%),
+  radial-gradient(2px 2px at 50% 50%,#fbbf24,transparent 50%);
+  background-size:1080px 1350px;z-index:0;opacity:.9}
+.style-mystgold .vignette{position:absolute;inset:0;background:radial-gradient(70% 70% at 50% 50%,transparent 30%,rgba(0,0,0,.6) 100%);z-index:1}
+.style-mystgold .content{position:relative;z-index:2;padding:120px 80px;text-align:center;color:#fde68a}
+.style-mystgold h2{font-family:'Playfair Display';font-style:italic;font-weight:900;font-size:130px;line-height:1;margin:0;color:#fcd34d;text-shadow:0 0 30px rgba(252,211,77,.6),0 4px 0 #1a1106}
+.style-mystgold .underline{display:block;width:280px;height:3px;margin:32px auto;background:linear-gradient(90deg,transparent,#fcd34d,transparent)}
+.style-mystgold .body{font-family:'Cormorant Garamond';font-size:42px;line-height:1.5;color:#fef3c7;max-width:850px;margin:0 auto;font-style:italic}
+.style-mystgold .ornament{font-family:'Playfair Display';font-size:80px;color:#fcd34d;margin:20px 0;opacity:.8}
+.style-mystgold .num{position:absolute;top:60px;left:60px;font-family:'Playfair Display';font-style:italic;font-weight:900;font-size:80px;color:#fcd34d;z-index:3}
+.style-mystgold .signature{position:absolute;bottom:60px;left:0;right:0;text-align:center;font-family:'Marck Script';font-size:38px;color:#fbbf24;z-index:3}
+
+/* ===================== СТИЛЬ 6: COZY HYGGE ===================== */
+.style-hygge{background:
+  linear-gradient(180deg,rgba(0,0,0,.05),rgba(0,0,0,.25)),
+  repeating-linear-gradient(90deg,#7a5230 0px,#8b6135 4px,#704a2a 8px,#85592e 14px),
+  #6b4527}
+.style-hygge .frame{position:absolute;inset:60px;background:linear-gradient(180deg,#fdf6e3,#f3e7c8);border:6px double #8b5e3c;border-radius:14px;padding:60px;display:flex;flex-direction:column;color:#3a2814;z-index:2;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.style-hygge .corner{position:absolute;width:80px;height:80px;background:radial-gradient(circle at 30% 30%,#dcae51 0%,#a47b1c 60%,#5a4314 100%);border-radius:50%;z-index:3;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+.style-hygge .corner.tl{top:40px;left:40px}
+.style-hygge .corner.tr{top:40px;right:40px}
+.style-hygge .corner.bl{bottom:40px;left:40px}
+.style-hygge .corner.br{bottom:40px;right:40px}
+.style-hygge .frame h2{font-family:'Playfair Display';font-weight:900;font-size:96px;line-height:1.05;margin:0 0 12px;color:#5a3a1a;text-align:center}
+.style-hygge .frame .small{font-family:'Cormorant Garamond';font-style:italic;font-size:38px;text-align:center;color:#8b5e3c;margin-bottom:30px}
+.style-hygge .frame .body{font-family:'Cormorant Garamond';font-size:42px;line-height:1.5;color:#3a2814;text-align:center;flex:1;display:flex;align-items:center;justify-content:center}
+.style-hygge .frame .badge{align-self:center;background:#8b5e3c;color:#fdf6e3;padding:12px 32px;border-radius:30px;font-family:'Playfair Display';font-style:italic;font-size:28px;font-weight:700}
+
+/* ===================== СТИЛЬ 7: STORYBOOK ===================== */
+.style-storybook{background:radial-gradient(90% 70% at 50% 50%,#3a2814 0%,#1f1208 100%)}
+.style-storybook::before{content:"";position:absolute;inset:0;background-image:
+  radial-gradient(2px 2px at 20% 30%,#fcd34d,transparent 50%),
+  radial-gradient(1px 1px at 75% 70%,#fcd34d,transparent 50%),
+  radial-gradient(2px 2px at 50% 90%,#fcd34d,transparent 50%),
+  radial-gradient(1px 1px at 88% 25%,#fde68a,transparent 50%);
+  background-size:1080px 1350px;z-index:0;opacity:.6}
+.style-storybook .content{position:relative;z-index:2;padding:90px 70px;color:#fef3c7;text-align:center}
+.style-storybook h2{font-family:'Playfair Display';font-weight:900;font-size:96px;line-height:1.1;margin:0 0 30px;color:#fef9c3;text-shadow:0 4px 0 #5a3a1a}
+.style-storybook .panel{background:rgba(58,40,20,.85);border:3px solid #8b5e3c;border-radius:24px;padding:40px;margin-top:24px;font-family:'Cormorant Garamond';font-size:38px;line-height:1.5;color:#fef3c7;font-style:italic}
+.style-storybook .ribbon{display:inline-block;background:#dc2626;color:#fff;padding:14px 30px;font-family:'Playfair Display';font-weight:900;font-size:30px;letter-spacing:.05em;text-transform:uppercase;clip-path:polygon(0 0,100% 0,95% 50%,100% 100%,0 100%,5% 50%);margin-bottom:24px}
+.style-storybook .ornaments{position:absolute;left:0;right:0;bottom:60px;text-align:center;font-family:'Playfair Display';font-size:50px;color:#fcd34d;z-index:3;opacity:.7}
+
+/* ===================== СТИЛЬ 8: DRAMATIC ART ===================== */
+.style-dramatic{background:linear-gradient(115deg,#0c1d3d 0%,#0c1d3d 50%,#c2410c 50%,#7c2d12 100%)}
+.style-dramatic::before{content:"";position:absolute;inset:0;background:
+  radial-gradient(40% 40% at 25% 30%,rgba(34,211,238,.25),transparent 60%),
+  radial-gradient(40% 40% at 75% 70%,rgba(251,146,60,.25),transparent 60%);
+  z-index:0}
+.style-dramatic .crack{position:absolute;top:0;bottom:0;left:48%;width:4%;background:linear-gradient(90deg,transparent,#fff 50%,transparent);clip-path:polygon(50% 0,52% 5%,48% 12%,55% 20%,46% 28%,53% 36%,47% 45%,55% 55%,46% 65%,52% 75%,47% 85%,55% 92%,50% 100%);opacity:.6;z-index:1}
+.style-dramatic .content{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;padding:90px 70px}
+.style-dramatic h2{font-family:'Roboto Condensed';font-weight:900;font-size:120px;line-height:1;margin:0;color:#fff;letter-spacing:-.02em;text-shadow:0 6px 0 rgba(0,0,0,.3)}
+.style-dramatic .body{font-size:38px;line-height:1.45;color:#fef3c7;font-weight:500;margin-top:30px;max-width:860px}
+.style-dramatic .stamp{align-self:flex-start;margin-top:auto;background:#fef3c7;color:#7c2d12;padding:18px 32px;border-radius:8px;font-family:'Roboto Condensed';font-weight:900;font-size:32px;letter-spacing:.1em;text-transform:uppercase;transform:rotate(-3deg);box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.style-dramatic .channel{position:absolute;left:0;right:0;bottom:60px;text-align:center;color:#fef3c7;font-size:22px;letter-spacing:.2em;text-transform:uppercase;font-weight:700;z-index:3;opacity:.85}
+
+/* ===================== СТИЛЬ 9: WATERCOLOR SOFT ===================== */
+.style-watercolor{background:
+  radial-gradient(50% 40% at 30% 20%,rgba(251,207,232,.85),transparent 70%),
+  radial-gradient(50% 40% at 70% 80%,rgba(216,180,254,.7),transparent 70%),
+  linear-gradient(180deg,#fdf2f8 0%,#fce7f3 50%,#fbcfe8 100%)}
+.style-watercolor::before{content:"";position:absolute;inset:0;background:
+  radial-gradient(circle at 15% 85%,rgba(255,255,255,.7) 0,transparent 18%),
+  radial-gradient(circle at 90% 10%,rgba(255,255,255,.6) 0,transparent 14%);
+  z-index:0}
+.style-watercolor .content{position:relative;z-index:2;padding:90px 70px;color:#831843;text-align:center}
+.style-watercolor h2{font-family:'Caveat';font-weight:700;font-size:140px;line-height:.95;margin:0;color:#9d174d;text-shadow:2px 2px 0 rgba(255,255,255,.7)}
+.style-watercolor .ribbon{display:inline-block;background:linear-gradient(90deg,#fbcfe8,#f9a8d4);color:#831843;padding:8px 28px;border-radius:30px;font-family:'Caveat';font-size:36px;font-weight:700;margin-bottom:24px}
+.style-watercolor .panel{background:rgba(255,255,255,.7);backdrop-filter:blur(10px);border-radius:30px;padding:44px;margin-top:30px;font-family:'Manrope';font-size:34px;line-height:1.5;color:#831843;font-weight:500;border:2px solid rgba(255,255,255,.9);box-shadow:0 20px 40px rgba(190,24,93,.15)}
+.style-watercolor .num{position:absolute;top:60px;left:60px;font-family:'Caveat';font-size:80px;color:#be185d;font-weight:700;z-index:3}
+.style-watercolor .flower{position:absolute;font-size:120px;z-index:1;opacity:.6}
+.style-watercolor .flower.tl{top:80px;right:60px;transform:rotate(20deg)}
+.style-watercolor .flower.br{bottom:60px;left:60px;transform:rotate(-15deg)}
+.style-watercolor .signature{position:absolute;bottom:50px;left:0;right:0;text-align:center;font-family:'Marck Script';font-size:36px;color:#9d174d;z-index:3}
+
+/* ===================== СТИЛЬ 10: COLLAGE BOARD ===================== */
+.style-collage{background:
+  repeating-linear-gradient(0deg,rgba(0,0,0,.02) 0 1px,transparent 1px 6px),
+  linear-gradient(180deg,#f7f4ec,#efe8d8)}
+.style-collage::before{content:"";position:absolute;inset:0;background:
+  radial-gradient(circle at 10% 90%,rgba(0,0,0,.06),transparent 30%),
+  radial-gradient(circle at 90% 10%,rgba(0,0,0,.06),transparent 30%);
+  z-index:0}
+.style-collage .tape{position:absolute;width:200px;height:48px;background:rgba(167,139,250,.65);box-shadow:0 4px 12px rgba(0,0,0,.15);z-index:3}
+.style-collage .tape.t1{top:60px;left:80px;transform:rotate(-8deg)}
+.style-collage .tape.t2{top:40px;right:120px;transform:rotate(12deg);background:rgba(252,211,77,.7)}
+.style-collage .tape.t3{bottom:140px;right:60px;transform:rotate(-6deg);background:rgba(244,114,182,.6)}
+.style-collage .content{position:relative;z-index:2;padding:140px 100px;color:#1f1f1f}
+.style-collage .label{display:inline-block;background:#fff;border:1px dashed #999;padding:6px 18px;font-size:24px;font-family:'Manrope';font-weight:600;color:#444;letter-spacing:.04em;transform:rotate(-2deg);margin-bottom:24px}
+.style-collage h2{font-family:'Roboto Condensed';font-weight:900;font-size:160px;line-height:.95;margin:0;color:#1f1f1f;letter-spacing:-.02em}
+.style-collage h2 em{font-family:'Caveat';font-style:normal;font-weight:700;color:#7c3aed}
+.style-collage .body{font-family:'Manrope';font-size:34px;line-height:1.5;color:#333;margin-top:30px;max-width:880px;font-weight:500;background:rgba(255,255,255,.6);padding:24px 28px;border-radius:12px;border-left:6px solid #a78bfa}
+.style-collage .stamp{position:absolute;bottom:90px;right:100px;border:4px solid #1f1f1f;color:#1f1f1f;padding:12px 24px;font-family:'Roboto Condensed';font-weight:900;font-size:34px;text-transform:uppercase;transform:rotate(-8deg);z-index:3;background:rgba(255,255,255,.6)}
+.style-collage .channel{position:absolute;left:0;right:0;bottom:50px;text-align:center;font-family:'Caveat';font-size:30px;color:#666;z-index:3}
+
+/* ====== формат квадрата 1080x1080 ====== */
+.slide.square{height:1080px}
+.slide.square .s-pad{padding:80px 70px}
+/* ====== формат сториз 1080x1920 ====== */
+.slide.story{height:1920px}
+</style>
+</head>
+<body>
+
+<div class="progress" id="progress"><div class="bar" id="progressBar"></div></div>
+
+<div class="app">
+
+  <!-- ============== ЛЕВАЯ КОЛОНКА: КОНТЕНТ ============== -->
+  <aside class="col left">
+    <div class="brand">
+      <div class="logo"></div>
+      <div>
+        <h1>Carousel Forge Pro</h1>
+        <small>Карусельный агент · v1.0</small>
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>Бренд / автор</h3>
+      <div class="row">
+        <div class="field"><label>Название канала / бренда</label><input id="brand" placeholder="@my_channel" value="@my_channel"></div>
+        <div class="field"><label>Подпись</label><input id="signature" placeholder="Авторская карусель" value="Сохраните пост"></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>Слайды (1–9)</h3>
+      <div id="slideList" class="slide-list"></div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn" id="addSlide">+ Слайд</button>
+        <button class="btn ghost" id="clearSlides">Очистить</button>
+      </div>
+      <p class="help">Каждый слайд: заголовок (большая надпись) и тело (текст). Поддерживается до 9 слайдов как в Instagram.</p>
+    </div>
+
+    <div class="section">
+      <h3>Импорт / автозаполнение</h3>
+      <div class="field">
+        <label>Вставьте текст из поста / описание ссылки</label>
+        <textarea id="importText" placeholder="Вставьте сюда подпись из Instagram, описание Pinterest или любой текст. Я разобью его на слайды автоматически."></textarea>
+      </div>
+      <div class="row">
+        <button class="btn" id="importSplit">Разбить на слайды</button>
+        <button class="btn" id="importMagic">Магия из темы</button>
+      </div>
+      <p class="help">«Магия из темы» — введите тему в первое поле слайда и нажмите кнопку: бот сам соберёт 5 информативных слайдов.</p>
+    </div>
+
+    <div class="section">
+      <h3>Готовые наборы (хайп-темы)</h3>
+      <div class="row" style="flex-wrap:wrap">
+        <button class="btn" data-preset="psy">🌑 Тень</button>
+        <button class="btn" data-preset="auto">🚗 Авто</button>
+      </div>
+      <div class="row" style="flex-wrap:wrap;margin-top:6px">
+        <button class="btn" data-preset="design">✦ Дизайн</button>
+        <button class="btn" data-preset="zodiac">♎ Зодиак</button>
+      </div>
+      <div class="row" style="flex-wrap:wrap;margin-top:6px">
+        <button class="btn" data-preset="growth">📈 10K подп.</button>
+        <button class="btn" data-preset="ritual">🌸 Ритуал</button>
+      </div>
+      <div class="row" style="flex-wrap:wrap;margin-top:6px">
+        <button class="btn" data-preset="angel">👼 Ангелы</button>
+        <button class="btn" data-preset="food">🥗 Питание</button>
+      </div>
+      <p class="help" style="margin-top:6px">После загрузки пресета добавь авторское фото как фон → получишь карусель уровня топ-блогеров.</p>
+    </div>
+
+    <div class="footer">Бесплатно · Работает офлайн · Без регистрации · + Фото-фоны</div>
+  </aside>
+
+  <!-- ============== ЦЕНТР: ПРЕВЬЮ ============== -->
+  <main class="col" style="padding:0">
+    <div class="preview-wrap">
+      <div class="toolbar">
+        <span class="tag" id="tagFormat">1080×1350</span>
+        <span class="tag" id="tagStyle">Стиль</span>
+        <span class="tag" id="tagCount">1/1</span>
+      </div>
+      <div class="preview-stage" id="previewStage">
+        <div class="preview-card" id="previewCard"></div>
+      </div>
+      <div class="preview-nav">
+        <button id="prevSlide">‹</button>
+        <div class="preview-dots" id="dots"></div>
+        <button id="nextSlide">›</button>
+      </div>
+      <div class="toolbar" style="margin-top:14px">
+        <button class="btn primary" id="downloadZip">⬇ Скачать ZIP (PNG)</button>
+        <button class="btn" id="downloadCurrent">Скачать текущий</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- ============== ПРАВАЯ КОЛОНКА: СТИЛИ И ФОРМАТ ============== -->
+  <aside class="col right">
+    <div class="section">
+      <h3>Формат поста</h3>
+      <div class="formats" id="formats">
+        <button class="format-btn active" data-format="portrait">4:5 · 1080×1350</button>
+        <button class="format-btn" data-format="square">1:1 · 1080×1080</button>
+        <button class="format-btn" data-format="story">9:16 · 1080×1920</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>10 стилей дизайна</h3>
+      <div class="styles" id="styles"></div>
+      <p class="help">Все стили инспирированы лучшими хайповыми каруселями. Добавь авторский фон — получишь уникальную карусель как у топ-блогеров.</p>
+    </div>
+
+    <hr class="sep">
+
+    <div class="section">
+      <h3>🖼️ Фон на все слайды</h3>
+      <p class="help" style="margin-bottom:8px">Загрузи одно изображение — оно станет фоном для всей карусели. Или загружай отдельный фон на каждый слайд в левой панели.</p>
+      <div class="row">
+        <label class="btn" style="cursor:pointer;text-align:center">
+          📷 Загрузить фон
+          <input type="file" accept="image/*" style="display:none" onchange="setGlobalBg(event)">
+        </label>
+        <button class="btn ghost" onclick="clearAllBg()">✕ Убрать</button>
+      </div>
+      <p class="help" style="margin-top:6px">Ползунок затемнения появится у каждого слайда в левой панели после загрузки.</p>
+    </div>
+
+    <hr class="sep">
+
+    <div class="section">
+      <h3>Подсказки</h3>
+      <p class="help">
+        1) Загрузи авторскую иллюстрацию как фон → выбери стиль <b>Mystical Gold</b> или <b>Dramatic Art</b> для эффекта как у топ-инфографики.<br>
+        2) Ползунок в слайде = затемнение. Чем меньше — тем ярче изображение.<br>
+        3) ☀️ = светлый оверлей (для тёмных фото). 🌑 = тёмный (для светлых).<br>
+        4) Скачай ZIP — PNG 1080×1350px для Instagram.
+      </p>
+    </div>
+  </aside>
+
+</div>
+
+<!-- Скрытая сцена для рендера -->
+<div id="renderStage"></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   CAROUSEL FORGE PRO — главный скрипт
+   Single-file, ноль внешних API, рендер через html2canvas + JSZip
+   ============================================================ */
+
+// --- 10 стилей с превью-цветами для боковой панели и техническими ключами
+const STYLES = [
+  {key:'autoteal',  name:'AutoTech Teal',  swatch:'linear-gradient(135deg,#0a1112,#2dd4bf)'},
+  {key:'autoblue',  name:'AutoTech Blue',  swatch:'linear-gradient(135deg,#050b18,#3890ff)'},
+  {key:'neonpurple',name:'Neon Purple',    swatch:'linear-gradient(135deg,#e3d4f7,#5b21b6)'},
+  {key:'cosmic',    name:'Cosmic',         swatch:'linear-gradient(135deg,#04031a,#a855f7,#22d3ee)'},
+  {key:'mystgold',  name:'Mystical Gold',  swatch:'linear-gradient(135deg,#0a0703,#fcd34d)'},
+  {key:'hygge',     name:'Cozy Hygge',     swatch:'linear-gradient(135deg,#5a3a1a,#fdf6e3)'},
+  {key:'storybook', name:'Storybook',      swatch:'linear-gradient(135deg,#1f1208,#dc2626,#fcd34d)'},
+  {key:'dramatic',  name:'Dramatic Art',   swatch:'linear-gradient(115deg,#0c1d3d 0 50%,#c2410c 50% 100%)'},
+  {key:'watercolor',name:'Watercolor Soft',swatch:'linear-gradient(135deg,#fdf2f8,#fbcfe8,#d8b4fe)'},
+  {key:'collage',   name:'Collage Board',  swatch:'linear-gradient(135deg,#f7f4ec,#a78bfa,#fcd34d)'}
+];
+
+// --- состояние приложения
+const state = {
+  styleKey: 'cosmic',
+  format: 'portrait', // portrait | square | story
+  brand: '@my_channel',
+  signature: 'Сохраните пост',
+  current: 0,
+  slides: [
+    {title:'Какой секрет вирусных каруселей?', body:'Сегодня покажу пошагово как делать обложки, которые получают сотни тысяч охватов.', cta:'Свайпай →'},
+    {title:'Вдохновляйся', body:'Идеи живут на Behance, Pinterest, Dribbble. Сохраняй любые цепляющие референсы.', cta:'Шаг 1'},
+    {title:'Качество > всё', body:'Используй высококачественные изображения: Unsplash, Freepik, Midjourney.', cta:'Шаг 2'},
+    {title:'Свободно играй', body:'Меняй ракурсы, ломай шаблоны, экспериментируй с типографикой.', cta:'Шаг 3'},
+    {title:'Сохрани и пробуй', body:'Это рабочая формула. Сохраняй карусель и делай свои первые посты сегодня.', cta:'Сохранить'}
+  ]
+};
+
+// --- готовые наборы (хайп)
+const PRESETS = {
+  psy: {
+    style:'mystgold',
+    brand:'@psy.space',
+    signature:'Свет не существует без тени',
+    slides:[
+      {title:'Встреча с тенью', body:'Как подружиться с тем, что ты прячешь.', cta:'4 шага'},
+      {title:'Заметить', body:'Что ты подавляешь? Признай: это тоже я.', cta:'Шаг 1'},
+      {title:'Спросить', body:'У тени есть голос. «Что ты хочешь сказать?»', cta:'Шаг 2'},
+      {title:'Принять', body:'Не изгонять, а сказать: я вижу тебя. Ты имеешь право быть.', cta:'Шаг 3'},
+      {title:'Интегрировать', body:'Сила в принятии: злость → границы, страх → интуиция, усталость → отдых.', cta:'Шаг 4'},
+      {title:'Ты не станешь целым', body:'Пока не примешь обе половины. Свет не существует без тени.', cta:'Сохранить'}
+    ]
+  },
+  auto: {
+    style:'autoteal',
+    brand:'@tamayoz.auto',
+    signature:'+216 58 133 716',
+    slides:[
+      {title:'Доверь нам свою машину', body:'Заботимся как о своей. Полный сервис под одной крышей.', cta:'Записаться'},
+      {title:'Знаешь ли ты?', body:'Чистое масло защищает сердце двигателя и продлевает срок службы в 2 раза.', cta:'Узнать'},
+      {title:'Не рискуй безопасностью', body:'Проверь тормоза с нашими специалистами. Регулярно — значит надолго.', cta:'Диагностика'},
+      {title:'Износ шин?', body:'Запишись на полную проверку — мы подберём лучшие шины под твой стиль езды.', cta:'Записаться'},
+      {title:'Когда ты менял свечи?', body:'Лучше работа двигателя начинается с регулярного обслуживания.', cta:'Сервис'}
+    ]
+  },
+  design: {
+    style:'cosmic',
+    brand:'@design.lab',
+    signature:'Сохрани вдохновение',
+    slides:[
+      {title:'Секрет крутых обложек', body:'Разбираем формулу вирусных карусельных обложек по шагам.', cta:'Свайпай →'},
+      {title:'Вдохновляйся', body:'Behance, Pinterest, Dribbble — твои библиотеки идей. Сохраняй ссылки в папки по стилю.', cta:'Шаг 1'},
+      {title:'Тренируй технику', body:'Не залипай на одной картинке. Меняй сетки, типографику, ракурсы.', cta:'Шаг 2'},
+      {title:'Качественные ассеты', body:'Используй Unsplash, Envato, Freepik, Midjourney. И ChatGPT для идей промптов.', cta:'Шаг 3'},
+      {title:'Освободи креатив', body:'Это только формула. Главное — твой почерк. Делай первый пост уже сегодня.', cta:'Действуй'}
+    ]
+  },
+  zodiac: {
+    style:'hygge',
+    brand:'@cozy.zodiac',
+    signature:'Гороскоп · Hygge edition',
+    slides:[
+      {title:'Весы: Hygge & Баланс', body:'Идеальная гармония, забота об эстетике, уют и баланс — это про вас в новом году.', cta:'Подробнее'},
+      {title:'Отношение к НГ', body:'Стремление к идеальной гармонии и немного паника на финише.', cta:'Часть 1'},
+      {title:'Подарки', body:'Красота, эстетика и желание угодить каждому в семье.', cta:'Часть 2'},
+      {title:'Традиции', body:'Уютные посиделки, украшение дома, долгие раздумья над нарядом.', cta:'Часть 3'},
+      {title:'Любимые блюда', body:'Эстетичные закуски, лёгкие салаты, глинтвейн и десерты.', cta:'Часть 4'},
+      {title:'Чего избегаете', body:'Хаос, конфликты и дешёвые подарки — не ваша история.', cta:'Финал'}
+    ]
+  },
+  growth: {
+    style:'storybook',
+    brand:'@growth.story',
+    signature:'Путь к 10K подписчикам',
+    slides:[
+      {title:'Путь к 10K', body:'Что ты делаешь не так и как переломить ход.', cta:'Свайпай →'},
+      {title:'Постишь по вдохновению', body:'Нерегулярные посты ломают алгоритм. Решение — план на 90 дней.', cta:'Шаг 1'},
+      {title:'Игнорируешь комменты', body:'Отвечай в первые 30 минут. Это лучший буст в ленте.', cta:'Шаг 2'},
+      {title:'Копируешь чужое', body:'Идеи можно адаптировать. Но переписывай слова — алгоритм увидит уникальность.', cta:'Шаг 3'},
+      {title:'Слишком много рекламы', body:'Правило 80/20: 80% ценности, 20% продажи.', cta:'Шаг 4'},
+      {title:'Формула успеха', body:'10K = 3 месяца × Постоянство × Анализ × Улучшение.', cta:'Сохрани'}
+    ]
+  },
+  ritual: {
+    style:'watercolor',
+    brand:'@bloom.ritual',
+    signature:'Пробуждение силы',
+    slides:[
+      {title:'Ритуал весенней красоты', body:'5 шагов к пробуждению женской энергии и внутреннего света.', cta:'Свайпай'},
+      {title:'Подготовь пространство', body:'Зажги свечу, поставь цветок, нанеси каплю розового масла.', cta:'Шаг 1'},
+      {title:'Посмотри на себя', body:'Смотри в свои глаза, дыши медленно, чувствуй тепло.', cta:'Шаг 2'},
+      {title:'Слова силы', body:'Я — источник. Я — свет. Моя красота рождается изнутри.', cta:'Шаг 3'},
+      {title:'Очищение водой', body:'Умойся водой. Смой усталость и сомнения.', cta:'Шаг 4'},
+      {title:'Тишина', body:'Посиди в тишине. Почувствуй свою силу.', cta:'Шаг 5'}
+    ]
+  },
+  angel: {
+    style:'mystgold',
+    brand:'@soul.guide',
+    signature:'Свет всегда с тобой',
+    slides:[
+      {title:'Архангел Михаил — Воин Света', body:'Ты рождён под защитой силы и справедливости. Михаил хранит тех, кто идёт первым.', cta:'Листай →'},
+      {title:'Его послание тебе', body:'«Не бойся быть сильным. Сила дана, чтобы защищать, а не разрушать.»', cta:'Слышишь?'},
+      {title:'Знак защиты — числа 4, 7, 11', body:'Когда видишь эти числа — Михаил рядом. Это сигнал: ты под защитой.', cta:'Запомни'},
+      {title:'Как призвать защиту', body:'Три глубоких вдоха. Скажи: «Архангел Михаил, я принимаю твою защиту».', cta:'Шаг 1'},
+      {title:'Знак силы — синее пламя', body:'Визуализируй синий огонь вокруг себя. Это щит Михаила от негатива.', cta:'Шаг 2'},
+      {title:'Молитва благодарности', body:'«Благодарю за защиту, за свет и за силу двигаться вперёд.»', cta:'Шаг 3'},
+      {title:'Его качества в тебе', body:'Смелость, справедливость, защита слабых — это уже часть тебя.', cta:'Узнай себя'},
+      {title:'Ты не один', body:'Даже в самой тёмной точке — Михаил освещает путь. Доверяй своей силе.', cta:'Верь'},
+      {title:'Сохрани и поделись', body:'Если этот пост тронул тебя — сохрани и отправь тому, кто нуждается в поддержке. 🙏', cta:'Сохрани'}
+    ]
+  },
+  food: {
+    style:'watercolor',
+    brand:'@food.space',
+    signature:'Твоё тело — твой храм',
+    slides:[
+      {title:'Почему я перестала считать калории', body:'И к чему это привело за 3 месяца. Честный разбор без диет и запретов.', cta:'Листай →'},
+      {title:'Мой мозг на диете', body:'Постоянные запреты создавали одержимость едой. Я думала о еде 24/7. Это нездорово.', cta:'Знакомо?'},
+      {title:'Срывы каждые 10 дней', body:'Жёсткие ограничения → срыв → чувство вины → снова ограничения. Этот цикл разрушает.', cta:'Стоп!'},
+      {title:'Инсайт изменил всё', body:'Тело не враг. Оно хочет баланса, а не войны. Голод — это сигнал, не слабость.', cta:'Ключ →'},
+      {title:'Шаг 1: Ешь когда голодна', body:'Не по расписанию. Тело умнее любого приложения. Доверься своим сигналам.', cta:'Начни'},
+      {title:'Шаг 2: Убери "нельзя"', body:'Запрет создаёт желание. Разреши всё — и желание сладкого уменьшится само.', cta:'Свобода'},
+      {title:'Шаг 3: Ешь медленно, без экрана', body:'20 минут — время насыщения. Один приём пищи без телефона = минус переедание.', cta:'Практика'},
+      {title:'За 3 месяца без диет', body:'Минус 4 кг. Ноль срывов. Спокойные отношения с едой. Энергия на весь день.', cta:'Результат'},
+      {title:'Хочешь так же?', body:'Напиши "СВОБОДА" в комментарии — пришлю свой гид по интуитивному питанию бесплатно. 🍓', cta:'Пиши!'}
+    ]
+  }
+};
+
+// =================== UI: рендер списка стилей и слайдов ===================
+const stylesEl = document.getElementById('styles');
+STYLES.forEach(s=>{
+  const c=document.createElement('div');
+  c.className='style-card';
+  c.dataset.key=s.key;
+  c.innerHTML = `<div class="swatch" style="background:${s.swatch}"></div><div class="name">${s.name}</div>`;
+  c.addEventListener('click',()=>{state.styleKey=s.key;updateStyleSelection();renderPreview()});
+  stylesEl.appendChild(c);
+});
+function updateStyleSelection(){
+  document.querySelectorAll('.style-card').forEach(el=>el.classList.toggle('selected',el.dataset.key===state.styleKey));
+  document.getElementById('tagStyle').textContent = STYLES.find(s=>s.key===state.styleKey).name;
+}
+
+// формат
+document.querySelectorAll('.format-btn').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('.format-btn').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    state.format = b.dataset.format;
+    document.getElementById('tagFormat').textContent = b.textContent.split('· ')[1];
+    renderPreview();
+  });
+});
+
+// бренд / подпись
+document.getElementById('brand').addEventListener('input',e=>{state.brand=e.target.value;renderPreview()});
+document.getElementById('signature').addEventListener('input',e=>{state.signature=e.target.value;renderPreview()});
+
+// слайды UI
+const slideListEl = document.getElementById('slideList');
+function renderSlideList(){
+  slideListEl.innerHTML='';
+  state.slides.forEach((sl,i)=>{
+    const item=document.createElement('div');
+    item.className='slide-item';
+    const hasBgImg = !!sl.bgImage;
+    item.innerHTML = `
+      <div class="num">${i+1}</div>
+      <div class="body">
+        <input data-i="${i}" data-f="title" value="${escapeHtml(sl.title)}" placeholder="Заголовок">
+        <textarea data-i="${i}" data-f="body" placeholder="Текст слайда">${escapeHtml(sl.body)}</textarea>
+        <input data-i="${i}" data-f="cta" value="${escapeHtml(sl.cta||'')}" placeholder="CTA / шаг (необязательно)">
+        <div class="img-ctrl">
+          ${hasBgImg?`<img class="bg-thumb" src="${sl.bgImage}" title="Нажми, чтобы сменить" onclick="document.getElementById('fi${i}').click()">`:''}
+          <label class="img-lbl ${hasBgImg?'has':''}">
+            ${hasBgImg?'🔄 Сменить фон':'📷 + Фон'}
+            <input id="fi${i}" type="file" accept="image/*" style="display:none" onchange="setBgImg(${i},event)">
+          </label>
+          ${hasBgImg?`
+            <input type="range" class="ov-sl" min="0" max="88" value="${Math.round((sl.ov??0.45)*100)}" oninput="setOvOp(${i},+this.value/100)" title="Затемнение">
+            <button class="ov-toggle" onclick="togOvColor(${i})" title="Тёмный / Светлый оверлей">${(sl.ovColor||'dark')==='dark'?'🌑':'☀️'}</button>
+            <button class="icon-btn" onclick="clearBgImg(${i})" title="Убрать фото">✕</button>
+          `:''}
+        </div>
+      </div>
+      <div class="actions">
+        <button class="icon-btn" data-act="up" data-i="${i}" title="Вверх">↑</button>
+        <button class="icon-btn" data-act="down" data-i="${i}" title="Вниз">↓</button>
+        <button class="icon-btn" data-act="del" data-i="${i}" title="Удалить">✕</button>
+      </div>`;
+    slideListEl.appendChild(item);
+  });
+  // bind text fields only (not file/range inputs)
+  slideListEl.querySelectorAll('input[data-f],textarea[data-f]').forEach(el=>{
+    el.addEventListener('input',e=>{
+      const i=+e.target.dataset.i, f=e.target.dataset.f;
+      if(f===undefined||f===null) return;
+      state.slides[i][f]=e.target.value;
+      renderPreview();
+    });
+  });
+  slideListEl.querySelectorAll('button.icon-btn').forEach(b=>{
+    b.addEventListener('click',e=>{
+      const i=+b.dataset.i;
+      if(b.dataset.act==='del'){state.slides.splice(i,1);state.current=Math.min(state.current,state.slides.length-1)}
+      if(b.dataset.act==='up' && i>0){[state.slides[i-1],state.slides[i]]=[state.slides[i],state.slides[i-1]]}
+      if(b.dataset.act==='down' && i<state.slides.length-1){[state.slides[i+1],state.slides[i]]=[state.slides[i],state.slides[i+1]]}
+      renderSlideList();renderPreview();
+    });
+  });
+}
+document.getElementById('addSlide').addEventListener('click',()=>{
+  if(state.slides.length>=9){toast('Максимум 9 слайдов в карусели Instagram');return}
+  state.slides.push({title:'Новый слайд',body:'Добавьте сюда текст',cta:'Шаг ' + (state.slides.length+1)});
+  renderSlideList();renderPreview();
+});
+document.getElementById('clearSlides').addEventListener('click',()=>{
+  state.slides=[{title:'Заголовок',body:'Текст',cta:''}];state.current=0;
+  renderSlideList();renderPreview();
+});
+
+// импорт
+document.getElementById('importSplit').addEventListener('click',()=>{
+  const txt=document.getElementById('importText').value.trim();
+  if(!txt){toast('Вставьте текст в поле');return}
+  // умная разбивка: по двойным переносам, нумерации или эмодзи-разделителям
+  let chunks=txt.split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean);
+  if(chunks.length<3){
+    chunks=txt.split(/\n/).map(s=>s.trim()).filter(Boolean);
+  }
+  if(chunks.length>9) chunks=chunks.slice(0,9);
+  state.slides = chunks.map((c,idx)=>{
+    const lines=c.split('\n').map(s=>s.trim()).filter(Boolean);
+    const title=lines[0].replace(/^[\d\.\)\-•·–—\s]+/,'').slice(0,80);
+    const body=lines.slice(1).join(' ').slice(0,260) || lines[0].slice(0,260);
+    return {title:title||'Слайд '+(idx+1), body, cta: idx===0?'Свайпай →':('Шаг '+(idx))};
+  });
+  state.current=0;renderSlideList();renderPreview();
+  toast(`Готово: ${state.slides.length} слайдов`);
+});
+document.getElementById('importMagic').addEventListener('click',()=>{
+  const topic = (state.slides[0]?.title||'').trim();
+  if(!topic){toast('Введите тему в первый слайд');return}
+  state.slides = magicSlidesFromTopic(topic);
+  state.current=0;renderSlideList();renderPreview();
+  toast('Шаблон собран. Подкорректируйте текст под себя.');
+});
+function magicSlidesFromTopic(topic){
+  return [
+    {title:topic, body:'Разбираем тему по шагам. Сохрани, чтобы не потерять.', cta:'Свайпай →'},
+    {title:'Зачем это важно', body:'Объясняем простыми словами, почему "'+topic+'" заслуживает внимания именно сейчас.', cta:'Контекст'},
+    {title:'Главная ошибка', body:'90% людей делают «'+topic+'» неправильно. Вот как именно.', cta:'Ошибка'},
+    {title:'Как делать правильно', body:'Пошаговый разбор с примерами. Минимум воды, максимум сути.', cta:'Метод'},
+    {title:'Сохрани и применяй', body:'Эта карусель — твой чек-лист. Сохрани, чтобы вернуться, когда понадобится.', cta:'Сохранить'}
+  ];
+}
+
+// пресеты
+document.querySelectorAll('button[data-preset]').forEach(b=>{
+  b.addEventListener('click',()=>{
+    const p=PRESETS[b.dataset.preset];
+    if(!p) return;
+    state.styleKey=p.style;
+    state.brand=p.brand; document.getElementById('brand').value=p.brand;
+    state.signature=p.signature; document.getElementById('signature').value=p.signature;
+    state.slides=JSON.parse(JSON.stringify(p.slides));
+    state.current=0;
+    updateStyleSelection();renderSlideList();renderPreview();
+    toast('Пресет загружен: '+b.textContent);
+  });
+});
+
+// =================== ПРЕВЬЮ ===================
+const previewCard=document.getElementById('previewCard');
+const previewStage=document.getElementById('previewStage');
+const dotsEl=document.getElementById('dots');
+
+function buildSlideHTML(slide, index){
+  const fmtClass = state.format==='square'?'square':(state.format==='story'?'story':'');
+  const k=state.styleKey;
+
+  const num = (index+1)+' / '+state.slides.length;
+  const safeTitle = escapeHtml(slide.title||'');
+  const safeBody = escapeHtml(slide.body||'');
+  const safeCta = escapeHtml(slide.cta||'');
+  const brand = escapeHtml(state.brand||'');
+  const sig   = escapeHtml(state.signature||'');
+
+  const ghostWord = (slide.title||'').split(' ')[0].toUpperCase().slice(0,8) || 'CARUSEL';
+
+  // ---- ПОДДЕРЖКА ФОНОВОГО ИЗОБРАЖЕНИЯ ----
+  const hasBg = !!slide.bgImage;
+  const bgCls = hasBg ? 'has-bg' : '';
+  const ovOp  = slide.ov ?? 0.45;
+  const ovClr = slide.ovColor || 'dark';
+  const ovRgba = ovClr==='dark'
+    ? `rgba(0,0,0,${ovOp})`
+    : `rgba(255,255,255,${ovOp})`;
+  const imgLayers = hasBg ? `
+    <div class="bg-img-layer" style="background-image:url('${slide.bgImage}')"></div>
+    <div class="bg-overlay-layer" style="background:${ovRgba}"></div>` : '';
+
+  // карта рендеров на стиль
+  if(k==='autoteal'){
+    return `<div class="slide style-autoteal ${fmtClass} ${bgCls}">
+      ${imgLayers}
+      <div class="ghost-text">${escapeHtml(ghostWord)}</div>
+      <div class="triangle tl"></div><div class="triangle br"></div>
+      <div class="badge"><div class="dot"></div>${brand}</div>
+      <div class="s-pad" style="padding-top:220px;padding-bottom:220px;">
+        <div class="card">
+          <h2>${safeTitle}</h2>
+          <p>${safeBody}</p>
+          ${safeCta?`<div class="pill">${safeCta}</div>`:''}
+        </div>
+      </div>
+      <div class="footer-bar"><span>📍 ${sig}</span><span>${num}</span></div>
+    </div>`;
+  }
+  if(k==='autoblue'){
+    return `<div class="slide style-autoblue ${fmtClass} ${bgCls}">
+      ${imgLayers}
+      <div class="ghost-word">${escapeHtml(ghostWord)}</div>
+      <div class="check tl">✓</div><div class="check br">✓</div>
+      <div class="s-pad" style="padding-top:220px;padding-bottom:220px;">
+        <div class="card">
+          <h2>${safeTitle}</h2>
+          <p>${safeBody}</p>
+          ${safeCta?`<div class="pill">${safeCta}</div>`:''}
+        </div>
+      </div>
+      <div class="footer-bar"><span>${brand}</span><span>${sig}</span><span>${num}</span></div>
+    </div>`;
+  }
+  if(k==='neonpurple'){
+    return `<div class="slide style-neonpurple ${fmtClass} ${bgCls}">
+      ${imgLayers}
+      <div class="ghost">${escapeHtml(ghostWord)}</div>
+      <div class="wifi one"></div><div class="wifi two"></div>
+      <div class="card">
+        <div class="badge">${brand}</div>
+        <h2>${safeTitle}</h2>
+        <div class="body">${safeBody}</div>
+      </div>
+      <div class="footer-bar"><span>${safeCta||'Сохрани пост'}</span><span>${num}</span></div>
+    </div>`;
+  }
+  if(k==='cosmic'){
+    return `<div class="slide style-cosmic ${fmtClass} ${bgCls}">
+      ${imgLayers}
+      <div class="glow tl"></div><div class="glow br"></div>
+      <div class="num-badge">${num}</div>
+      <div class="content">
+        <div>
+          <div class="eyebrow">${brand}</div>
+          <h2>${safeTitle}</h2>
+          <div class="body">${safeBody}</div>
+        </div>
+        <div>${safeCta?`<div class="pill">${safeCta}</div>`:''}<div class="eyebrow" style="margin-top:30px">${sig}</div></div>
+      </div>
+    </div>`;
+  }
+  if(k==='mystgold'){
+    return `<div class="slide style-mystgold ${fmtClass} ${bgCls}">
+      ${imgLayers}
+      <div class="vignette"></div>
+      <div class="num">${index+1}</div>
+      <div class="content">
+        <div class="ornament">✦</div>
+        <h2>${safeTitle}</h2>
+        <span class="underline"></span>
+        <div class="body">${safeBody}</div>
+        ${safeCta?`<div class="ornament" style="margin-top:30px">— ${safeCta} —</div>`:''}
+      </div>
+      <div class="signature">${sig}</div>
+    </div>`;
+  }
+  if(k==='hygge'){
+    return `<div class="slide style-hygge ${fmtClass} ${bgCls}">
+      ${imgLayers}
+      <div class="corner tl"></div><div class="corner tr"></div>
+      <div class="corner bl"></div><div class="corner br"></div>
+      <div class="frame">
+        <h2>${safeTitle}</h2>
+        <div class="small">${brand}</div>
+        <div class="body">${safeBody}</div>
+        ${safeCta?`<div class="badge">${safeCta}</div>`:''}
+        <div style="text-align:center;margin-top:24px;font-family:'Cormorant Garamond';font-style:italic;color:#8b5e3c">${sig} · ${num}</div>
+      </div>
+    </div>`;
+  }
+  if(k==='storybook'){
+    return `<div class="slide style-storybook ${fmtClass} ${bgCls}">
+      ${imgLayers}
+      <div class="content">
+        ${safeCta?`<div class="ribbon">${safeCta}</div>`:''}
+        <h2>${safeTitle}</h2>
+        <div class="panel">${safeBody}</div>
+      </div>
+      <div class="ornaments">✦ ${brand} · ${sig} · ${num} ✦</div>
+    </div>`;
+  }
+  if(k==='dramatic'){
+    return `<div class="slide style-dramatic ${fmtClass} ${bgCls}">
+      ${imgLayers}
+      <div class="crack"></div>
+      <div class="content">
+        <h2>${safeTitle}</h2>
+        <div class="body">${safeBody}</div>
+        ${safeCta?`<div class="stamp">${safeCta}</div>`:''}
+      </div>
+      <div class="channel">${brand} · ${sig} · ${num}</div>
+    </div>`;
+  }
+  if(k==='watercolor'){
+    return `<div class="slide style-watercolor ${fmtClass} ${bgCls}">
+      ${imgLayers}
+      <div class="num">${index+1}</div>
+      <div class="flower tl">✿</div>
+      <div class="flower br">❀</div>
+      <div class="content">
+        ${safeCta?`<div class="ribbon">${safeCta}</div>`:''}
+        <h2>${safeTitle}</h2>
+        <div class="panel">${safeBody}</div>
+      </div>
+      <div class="signature">${brand} · ${sig}</div>
+    </div>`;
+  }
+  if(k==='collage'){
+    return `<div class="slide style-collage ${fmtClass} ${bgCls}">
+      ${imgLayers}
+      <div class="tape t1"></div><div class="tape t2"></div><div class="tape t3"></div>
+      <div class="content">
+        <div class="label">${brand} · ${num}</div>
+        <h2>${highlightFirstWord(safeTitle)}</h2>
+        <div class="body">${safeBody}</div>
+      </div>
+      ${safeCta?`<div class="stamp">${safeCta}</div>`:''}
+      <div class="channel">${sig}</div>
+    </div>`;
+  }
+  return `<div class="slide ${bgCls}" style="background:#222">${imgLayers}<div style="padding:40px;font-size:32px;position:relative;z-index:2;color:#fff">${safeTitle}</div></div>`;
+}
+function highlightFirstWord(t){
+  const i=t.indexOf(' ');
+  if(i<0) return `<em>${t}</em>`;
+  return `<em>${t.slice(0,i)}</em> ${t.slice(i+1)}`;
+}
+
+function renderPreview(){
+  const html = buildSlideHTML(state.slides[state.current], state.current);
+  previewCard.innerHTML = html;
+  // вписать в окно
+  const slideEl = previewCard.querySelector('.slide');
+  fitPreview(slideEl);
+  // tags
+  document.getElementById('tagCount').textContent=(state.current+1)+'/'+state.slides.length;
+  // dots
+  dotsEl.innerHTML='';
+  state.slides.forEach((_,i)=>{
+    const d=document.createElement('span');
+    d.className='dot'+(i===state.current?' active':'');
+    d.addEventListener('click',()=>{state.current=i;renderPreview()});
+    dotsEl.appendChild(d);
+  });
+}
+function fitPreview(slideEl){
+  if(!slideEl) return;
+  const stageRect=previewStage.getBoundingClientRect();
+  const w=parseInt(getComputedStyle(slideEl).width);
+  const h=parseInt(getComputedStyle(slideEl).height);
+  const scale=Math.min((stageRect.width-40)/w,(stageRect.height-40)/h,0.62);
+  previewCard.style.transform=`scale(${scale})`;
+  previewCard.style.width=w+'px';
+  previewCard.style.height=h+'px';
+}
+window.addEventListener('resize',()=>{const s=previewCard.querySelector('.slide');fitPreview(s)});
+
+// навигация
+document.getElementById('prevSlide').addEventListener('click',()=>{state.current=(state.current-1+state.slides.length)%state.slides.length;renderPreview()});
+document.getElementById('nextSlide').addEventListener('click',()=>{state.current=(state.current+1)%state.slides.length;renderPreview()});
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA') return;
+  if(e.key==='ArrowLeft') document.getElementById('prevSlide').click();
+  if(e.key==='ArrowRight') document.getElementById('nextSlide').click();
+});
+
+// =================== ЭКСПОРТ ===================
+async function renderSlideToCanvas(slide,index){
+  const stage=document.getElementById('renderStage');
+  stage.innerHTML=buildSlideHTML(slide,index);
+  await document.fonts.ready;
+  await new Promise(r=>setTimeout(r,80));
+  const el=stage.querySelector('.slide');
+  const canvas=await html2canvas(el,{scale:1, useCORS:true, backgroundColor:null, logging:false});
+  return canvas;
+}
+
+document.getElementById('downloadCurrent').addEventListener('click',async()=>{
+  showProgress(0.1);
+  const canvas=await renderSlideToCanvas(state.slides[state.current],state.current);
+  showProgress(1);
+  canvas.toBlob(blob=>{
+    saveAs(blob, fileSafe(`carousel_${state.styleKey}_${state.current+1}.png`));
+    hideProgress();
+  });
+});
+
+document.getElementById('downloadZip').addEventListener('click',async()=>{
+  const zip=new JSZip();
+  const folder=zip.folder('carousel-'+state.styleKey+'-'+Date.now());
+  showProgress(0.05);
+  for(let i=0;i<state.slides.length;i++){
+    const canvas=await renderSlideToCanvas(state.slides[i],i);
+    const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));
+    folder.file(String(i+1).padStart(2,'0')+'.png', blob);
+    showProgress((i+1)/(state.slides.length+1));
+  }
+  // README с метаданными
+  folder.file('README.txt',
+`Carousel Forge Pro · Экспорт ZIP
+
+Стиль: ${STYLES.find(s=>s.key===state.styleKey).name}
+Формат: ${state.format} (${state.format==='portrait'?'1080x1350':state.format==='square'?'1080x1080':'1080x1920'})
+Слайдов: ${state.slides.length}
+Бренд: ${state.brand}
+Подпись: ${state.signature}
+Дата: ${new Date().toISOString()}
+
+Загрузка в Instagram:
+1. Откройте Instagram → Новый пост → выберите все слайды по порядку.
+2. Опубликуйте как карусель (до 10 слайдов поддерживается).
+
+Совет: используйте 4:5 для feed, 9:16 для Stories.`);
+  const blob=await zip.generateAsync({type:'blob'});
+  saveAs(blob,'carousel-'+state.styleKey+'-'+Date.now()+'.zip');
+  hideProgress();
+  toast('ZIP готов: '+state.slides.length+' слайдов');
+});
+
+// =================== УТИЛИТЫ ===================
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]))}
+function fileSafe(s){return s.replace(/[^\w.\-]+/g,'_')}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)}
+function showProgress(p){const w=document.getElementById('progress');w.style.display='block';document.getElementById('progressBar').style.width=(Math.min(1,p)*100)+'%'}
+function hideProgress(){setTimeout(()=>{document.getElementById('progress').style.display='none';document.getElementById('progressBar').style.width='0'},300)}
+
+// =================== ФОНОВЫЕ ИЗОБРАЖЕНИЯ ===================
+function setBgImg(i, event){
+  const file = event.target.files[0];
+  if(!file || !file.type.startsWith('image/')) return;
+  const reader = new FileReader();
+  reader.onload = e=>{
+    state.slides[i].bgImage = e.target.result;
+    state.slides[i].ov = state.slides[i].ov ?? 0.45;
+    state.slides[i].ovColor = state.slides[i].ovColor ?? 'dark';
+    renderSlideList(); renderPreview();
+    toast('📷 Фон загружен! Оверлей можно убавить ползунком.');
+  };
+  reader.readAsDataURL(file);
+}
+function clearBgImg(i){
+  state.slides[i].bgImage = null;
+  renderSlideList(); renderPreview();
+}
+function setOvOp(i, val){
+  state.slides[i].ov = val;
+  renderPreview();
+}
+function togOvColor(i){
+  state.slides[i].ovColor = (state.slides[i].ovColor||'dark')==='dark' ? 'light' : 'dark';
+  renderSlideList(); renderPreview();
+}
+
+// =================== ГЛОБАЛЬНОЕ ФОТО ДЛЯ ВСЕХ СЛАЙДОВ ===================
+function setGlobalBg(event){
+  const file = event.target.files[0];
+  if(!file || !file.type.startsWith('image/')) return;
+  const reader = new FileReader();
+  reader.onload = e=>{
+    state.slides.forEach(sl=>{
+      sl.bgImage = e.target.result;
+      sl.ov = sl.ov ?? 0.45;
+      sl.ovColor = sl.ovColor ?? 'dark';
+    });
+    renderSlideList(); renderPreview();
+    toast('🖼️ Фон применён ко всем слайдам!');
+  };
+  reader.readAsDataURL(file);
+}
+function clearAllBg(){
+  state.slides.forEach(sl=>{ sl.bgImage = null; });
+  renderSlideList(); renderPreview();
+  toast('Фоны удалены');
+}
+
+// init
+updateStyleSelection();
+renderSlideList();
+renderPreview();
+window.addEventListener('load',()=>{const s=previewCard.querySelector('.slide');fitPreview(s)});
+</script>
+</body>
+</html>
